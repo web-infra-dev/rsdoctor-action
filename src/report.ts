@@ -73,20 +73,15 @@ function toGitHubRedirectUrl(url: string): string {
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-
-  const isNegative = bytes < 0;
+  // Same units and precision as the Rsdoctor UI (formatSize in
+  // @rsdoctor/client), so a report and its comment show the same figures.
+  const sign = bytes < 0 ? '-' : '';
   const absBytes = Math.abs(bytes);
 
-  if (absBytes === 0) return '0 B';
-
-  const i = Math.floor(Math.log(absBytes) / Math.log(k));
-  const value = (absBytes / Math.pow(k, i)).toFixed(1);
-
-  return `${isNegative ? '-' : ''}${value} ${sizes[i]}`;
+  if (absBytes >= 1e9) return `${sign}${(absBytes / 1e9).toFixed(2)} GB`;
+  if (absBytes >= 1e6) return `${sign}${(absBytes / 1e6).toFixed(2)} MB`;
+  if (absBytes >= 1e3) return `${sign}${(absBytes / 1e3).toFixed(2)} KB`;
+  return `${sign}${absBytes} B`;
 }
 
 function formatOptionalBytes(bytes?: number): string {

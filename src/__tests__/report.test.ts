@@ -1,6 +1,7 @@
 import * as path from 'path';
 import { summary } from '@actions/core';
 import {
+  formatBytes,
   parseRsdoctorData,
   generateProjectMarkdown,
   generateBundleAnalysisReport,
@@ -10,6 +11,17 @@ import { describe, it, expect } from 'rstack/test';
 describe('Report Module', () => {
   const fixturesPath = path.join(__dirname, 'fixtures');
   const mockRsdoctorDataPath = path.join(fixturesPath, 'rsdoctor-data.json');
+
+  describe('formatBytes', () => {
+    it('should use the same units and precision as the Rsdoctor UI', () => {
+      expect(formatBytes(0)).toBe('0 B');
+      expect(formatBytes(999)).toBe('999 B');
+      expect(formatBytes(1000)).toBe('1.00 KB');
+      expect(formatBytes(32_610_000)).toBe('32.61 MB');
+      expect(formatBytes(2_500_000_000)).toBe('2.50 GB');
+      expect(formatBytes(-524_288)).toBe('-524.29 KB');
+    });
+  });
 
   describe('parseRsdoctorData', () => {
     it('should parse Rsdoctor data correctly', () => {
@@ -45,12 +57,12 @@ describe('Report Module', () => {
 
   describe('generateProjectMarkdown', () => {
     const mockAnalysis = {
-      totalSize: 1024 * 1024, // 1MB
-      jsSize: 512 * 1024, // 512KB
-      cssSize: 256 * 1024, // 256KB
-      htmlSize: 128 * 1024, // 128KB
-      otherSize: 128 * 1024, // 128KB
-      totalGzipSize: 384 * 1024, // 384KB
+      totalSize: 1000 * 1000, // 1MB
+      jsSize: 512 * 1000, // 512KB
+      cssSize: 256 * 1000, // 256KB
+      htmlSize: 128 * 1000, // 128KB
+      otherSize: 128 * 1000, // 128KB
+      totalGzipSize: 384 * 1000, // 384KB
       assets: [],
       chunks: [],
     };
@@ -63,9 +75,9 @@ describe('Report Module', () => {
       );
       expect(markdown).toContain('### 📁 test-project');
       expect(markdown).toContain('**Path:** `path/to/file.json`');
-      expect(markdown).toContain('1.0 MB');
-      expect(markdown).toContain('384.0 KB');
-      expect(markdown).toContain('512.0 KB');
+      expect(markdown).toContain('1.00 MB');
+      expect(markdown).toContain('384.00 KB');
+      expect(markdown).toContain('512.00 KB');
       expect(markdown).toContain('⚠️ **No baseline data found**');
       expect(markdown).toMatchSnapshot();
     });
@@ -73,8 +85,8 @@ describe('Report Module', () => {
     it('should generate markdown with baseline', () => {
       const baseline = {
         ...mockAnalysis,
-        totalSize: 512 * 1024, // 512KB (smaller)
-        totalGzipSize: 256 * 1024,
+        totalSize: 512 * 1000, // 512KB (smaller)
+        totalGzipSize: 256 * 1000,
       };
       const markdown = generateProjectMarkdown(
         'test-project',
@@ -84,7 +96,7 @@ describe('Report Module', () => {
       );
       expect(markdown).toContain('### 📁 test-project');
       expect(markdown).toContain('**Path:** `path/to/file.json`');
-      expect(markdown).toContain('+512.0 KB');
+      expect(markdown).toContain('+488.00 KB');
       expect(markdown).not.toContain('⚠️ **No baseline data found**');
     });
 
