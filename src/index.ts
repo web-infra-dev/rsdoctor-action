@@ -473,22 +473,26 @@ async function processSingleFile(
         '🔄 Detected push event to target branch - uploading artifacts',
       );
 
-      for (const fullPath of matchedFiles) {
-        enrichRsdoctorDataWithGzip(fullPath);
-        const uploadResponse = await uploadArtifact(
-          fullPath,
-          currentCommitHash,
-        );
-
-        if (typeof uploadResponse.id !== 'number') {
-          console.warn(`⚠️ Artifact upload failed for ${fullPath}`);
-        } else {
-          console.log(
-            `✅ Successfully uploaded artifact with ID: ${uploadResponse.id}`,
+      await Promise.all(
+        matchedFiles.map(async (fullPath) => {
+          enrichRsdoctorDataWithGzip(fullPath);
+          const uploadResponse = await uploadArtifact(
+            fullPath,
+            currentCommitHash,
           );
-        }
 
-        // Collect project data for combined summary
+          if (typeof uploadResponse.id !== 'number') {
+            console.warn(`⚠️ Artifact upload failed for ${fullPath}`);
+          } else {
+            console.log(
+              `✅ Successfully uploaded artifact with ID: ${uploadResponse.id}`,
+            );
+          }
+        }),
+      );
+
+      // Keep the summary in file order regardless of upload completion order.
+      for (const fullPath of matchedFiles) {
         const currentBundleAnalysis = parseRsdoctorData(fullPath);
         if (currentBundleAnalysis) {
           const projectName = extractProjectName(fullPath);
